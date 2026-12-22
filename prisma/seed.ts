@@ -10,6 +10,12 @@ import {
   uploadLocalFileToCloudinary,
 } from '../src/lib/upload';
 
+try {
+  process.loadEnvFile?.('.env');
+} catch {
+  // .env may not exist when env vars are injected directly by the host
+}
+
 const prisma = new PrismaClient();
 
 async function resolveImageUrl(localSrc: string, publicId: string): Promise<string> {
