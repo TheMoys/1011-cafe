@@ -101,11 +101,6 @@ export function StorefrontClient({
     });
   };
 
-  const handleQuickAddFromHero = (product: ProductDTO, optionLabel: string) => {
-    addToCart(product, optionLabel, 1);
-    setDrawerOpen(true);
-  };
-
   const handleUpdateQty = (key: string, delta: number) => {
     setCart((prev) =>
       prev
@@ -148,11 +143,7 @@ export function StorefrontClient({
       />
 
       <main className="flex-1">
-        <HeroSection
-          products={products}
-          freeShippingThreshold={settings.freeShippingThreshold}
-          onQuickAdd={handleQuickAddFromHero}
-        />
+        <HeroSection freeShippingThreshold={settings.freeShippingThreshold} />
         <CatalogSection products={products} onAddToCart={addToCart} />
         <PurposeAndProcessSection
           zones={zones}

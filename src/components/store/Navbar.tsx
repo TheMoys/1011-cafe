@@ -22,7 +22,7 @@ export function Navbar({ itemCount, subtotal, onOpenCart }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[#FCFBF8]/92 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <a
           href="#inicio"
@@ -53,7 +53,7 @@ export function Navbar({ itemCount, subtotal, onOpenCart }: NavbarProps) {
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/admin"
-            className="hidden min-h-11 items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-white px-3.5 text-sm font-semibold text-[var(--brand-primary)] transition-colors hover:bg-[var(--bg-ice)] sm:inline-flex"
+            className="hidden min-h-11 items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--brand-primary)] transition-colors hover:bg-[var(--bg-ice)] sm:inline-flex"
           >
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Panel Admin</span>
@@ -94,7 +94,7 @@ export function Navbar({ itemCount, subtotal, onOpenCart }: NavbarProps) {
       </div>
 
       {mobileMenuOpen ? (
-        <div className="border-t border-[var(--border-subtle)] bg-white px-4 py-3 lg:hidden">
+        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 lg:hidden">
           <nav className="flex flex-col gap-2" aria-label="Menú móvil">
             {NAV_LINKS.map((item) => (
               <a

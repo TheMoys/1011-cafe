@@ -37,7 +37,7 @@ export default function RootLayout({
       lang="es"
       className={`${playfair.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full scroll-smooth antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] font-sans selection:bg-[#CFE6F7] selection:text-[#141A1F] overflow-x-clip">
+      <body className="min-h-full flex flex-col coffee-paper-canvas text-[var(--ink-primary)] font-sans selection:bg-[#CFE6F7] selection:text-[#141A1F] overflow-x-clip">
         {children}
       </body>
     </html>

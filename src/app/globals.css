@@ -1,20 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #FAFBFD;
-  --bg-surface: #FFFFFF;
-  --bg-ice: #EEF5FB;
-  --bg-ice-soft: #F4F8FC;
-  --bg-ice-badge: #CFE6F7;
-  --ink-primary: #141A1F;
-  --ink-secondary: #445464;
+  --bg-canvas: #F6F2EB;
+  --bg-surface: #FCFBF8;
+  --bg-roast-tint: #EFE8DC;
+  --bg-ice: #E6F0F8;
+  --bg-ice-soft: #EDF3F8;
+  --bg-ice-badge: #CBE2F5;
+  --accent-crema: #9C6B43;
+  --ink-primary: #161B20;
+  --ink-secondary: #43505C;
   --brand-primary: #1E5577;
   --brand-primary-hover: #153F59;
-  --brand-deep: #174666;
+  --brand-deep: #16425F;
   --brand-steel: #588DAF;
-  --border-subtle: #DCE7F1;
-  --border-strong: #B8CFE2;
-  --border-input: #588DAF;
+  --border-subtle: #DFD8CC;
+  --border-strong: #B7C9DA;
+  --border-input: #4D7B9B;
 }
 
 @theme inline {
@@ -34,6 +36,17 @@ body {
   color: var(--ink-primary);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   line-height: 1.5;
+}
+
+.coffee-paper-canvas {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(203, 226, 245, 0.45), transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(216, 189, 158, 0.28), transparent 45%);
+}
+
+.coffee-grain-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.5'/%3E%3C/svg%3E");
 }
 
 *:focus-visible {

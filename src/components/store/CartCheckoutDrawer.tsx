@@ -87,6 +87,7 @@ export function CartCheckoutDrawer({
   const [confirmedWhatsappUrl, setConfirmedWhatsappUrl] = useState<string>('');
   const [copiedCode, setCopiedCode] = useState(false);
 
+  const drawerPanelRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -131,6 +132,22 @@ export function CartCheckoutDrawer({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         handleClose();
+        return;
+      }
+      if (e.key === 'Tab' && drawerPanelRef.current) {
+        const focusables = drawerPanelRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -236,7 +253,10 @@ export function CartCheckoutDrawer({
     >
       <div className="fixed inset-0" onClick={handleClose} aria-hidden="true" />
 
-      <div className="relative z-10 flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
+      <div
+        ref={drawerPanelRef}
+        className="relative z-10 flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
+      >
         {/* Drawer Header */}
         <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3">
@@ -680,7 +700,11 @@ export function CartCheckoutDrawer({
                     className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-50"
                     aria-label="Copiar código de orden"
                   >
-                    {copiedCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                    {copiedCode ? (
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                    )}
                   </button>
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-emerald-900">

@@ -85,7 +85,7 @@ export function EventsAndFooter() {
         </div>
       </section>
 
-      <footer className="border-t border-[var(--border-subtle)] bg-white py-12">
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-12">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
           <div className="flex items-center gap-5">
             <Logo1011 className="h-24 w-20 shrink-0" />

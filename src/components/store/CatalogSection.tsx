@@ -5,6 +5,10 @@ import Image from 'next/image';
 import { Check, Coffee, Minus, Plus, ShoppingBag } from 'lucide-react';
 import SpotlightCard from '@/components/reactbits/SpotlightCard';
 import ClickSpark from '@/components/reactbits/ClickSpark';
+import {
+  BeanSectionDivider,
+  CoffeeBranchWatermark,
+} from '@/components/store/CoffeeIllustrations';
 import type { ProductCategory, ProductDTO } from '@/lib/catalog';
 
 interface CatalogSectionProps {
@@ -51,7 +55,7 @@ function ProductCard({
       spotlightColor="#588DAF"
       intensity={0.14}
       borderGlow={0.5}
-      className="flex h-full flex-col justify-between rounded-3xl border border-[var(--border-subtle)] bg-white !p-0 transition-transform duration-200 hover:-translate-y-0.5"
+      className="flex h-full flex-col justify-between rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] !p-0 shadow-[0_12px_32px_-20px_rgba(22,27,32,0.18)] transition-transform duration-200 hover:-translate-y-0.5"
     >
       <div>
         {/* Product Photograph + Embedded 44px Angle Switcher */}
@@ -146,13 +150,7 @@ function ProductCard({
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
                 {product.optionHeading}
               </p>
-              <div
-                className={`mt-2 grid gap-2 ${
-                  product.options.length === 3
-                    ? 'grid-cols-1 sm:grid-cols-3'
-                    : 'grid-cols-1 sm:grid-cols-2'
-                }`}
-              >
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {product.options.map((opt) => {
                   const selected = selectedOption === opt;
                   return (
@@ -247,8 +245,9 @@ export function CatalogSection({ products, onAddToCart }: CatalogSectionProps) {
       : availableProducts.filter((p) => p.category === activeCategory);
 
   return (
-    <section id="catalogo" className="py-14 sm:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="catalogo" className="relative overflow-hidden py-14 sm:py-20">
+      <CoffeeBranchWatermark className="absolute -right-8 top-4 hidden h-80 w-80 lg:block" />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 border-b border-[var(--border-subtle)] pb-8 md:flex-row md:items-end">
           <div>
             <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--brand-primary)]">
@@ -263,7 +262,24 @@ export function CatalogSection({ products, onAddToCart }: CatalogSectionProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrar catálogo por formato">
+          <div
+            className="flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="Filtrar catálogo por formato"
+            onKeyDown={(e) => {
+              const currentIdx = CATEGORIES.findIndex((c) => c.id === activeCategory);
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                const next = CATEGORIES[(currentIdx + 1) % CATEGORIES.length];
+                setActiveCategory(next.id);
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const prev =
+                  CATEGORIES[(currentIdx - 1 + CATEGORIES.length) % CATEGORIES.length];
+                setActiveCategory(prev.id);
+              }
+            }}
+          >
             {CATEGORIES.map((cat) => {
               const active = activeCategory === cat.id;
               return (
@@ -303,6 +319,7 @@ export function CatalogSection({ products, onAddToCart }: CatalogSectionProps) {
           ))}
         </div>
       </div>
+      <BeanSectionDivider className="mt-14 sm:mt-20" />
     </section>
   );
 }
