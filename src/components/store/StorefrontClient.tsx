@@ -19,12 +19,14 @@ interface StorefrontClientProps {
   initialProducts: ProductDTO[];
   initialZones: ShippingZoneDTO[];
   initialSettings: PublicSettingsDTO;
+  initialSource?: 'database' | 'fallback';
 }
 
 export function StorefrontClient({
   initialProducts,
   initialZones,
   initialSettings,
+  initialSource = 'database',
 }: StorefrontClientProps) {
   const [products, setProducts] = useState<ProductDTO[]>(initialProducts);
   const [zones, setZones] = useState<ShippingZoneDTO[]>(initialZones);
@@ -49,17 +51,19 @@ export function StorefrontClient({
       setHydrated(true);
     }, 0);
 
-    fetch('/api/catalog')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.products?.length) setProducts(data.products);
-        if (data?.zones?.length) setZones(data.zones);
-        if (data?.settings) setSettings(data.settings);
-      })
-      .catch(() => {});
+    if (initialSource === 'fallback') {
+      fetch('/api/catalog')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.products?.length) setProducts(data.products);
+          if (data?.zones?.length) setZones(data.zones);
+          if (data?.settings) setSettings(data.settings);
+        })
+        .catch(() => {});
+    }
 
     return () => window.clearTimeout(hydrateTimer);
-  }, []);
+  }, [initialSource]);
 
   useEffect(() => {
     if (!hydrated) return;

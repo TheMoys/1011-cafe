@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isDatabaseConfigured, prisma } from '@/lib/prisma';
+import { isDatabaseConfigured, prisma, withPrismaRetry } from '@/lib/prisma';
 import {
   DEFAULT_PRODUCTS,
   DEFAULT_PUBLIC_SETTINGS,
@@ -21,18 +21,20 @@ export async function GET() {
   }
 
   try {
-    const [productsRaw, zonesRaw, settingsRow] = await Promise.all([
-      prisma.product.findMany({
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      }),
-      prisma.shippingZone.findMany({
-        where: { isActive: true },
-        orderBy: [{ sortOrder: 'asc' }],
-      }),
-      prisma.businessSettings.findUnique({
-        where: { id: 'default' },
-      }),
-    ]);
+    const [productsRaw, zonesRaw, settingsRow] = await withPrismaRetry(() =>
+      Promise.all([
+        prisma.product.findMany({
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        }),
+        prisma.shippingZone.findMany({
+          where: { isActive: true },
+          orderBy: [{ sortOrder: 'asc' }],
+        }),
+        prisma.businessSettings.findUnique({
+          where: { id: 'default' },
+        }),
+      ])
+    );
 
     const products =
       productsRaw.length > 0 ? productsRaw.map(serializeProduct) : DEFAULT_PRODUCTS;
@@ -56,7 +58,7 @@ export async function GET() {
       source: 'database',
     });
   } catch (error) {
-    console.error('GET /api/catalog fallback:', error);
+    console.warn('GET /api/catalog fallback:', error instanceof Error ? error.message : error);
     return NextResponse.json({
       products: DEFAULT_PRODUCTS,
       zones: DEFAULT_SHIPPING_ZONES,
