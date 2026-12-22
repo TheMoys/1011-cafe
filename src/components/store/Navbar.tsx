@@ -42,6 +42,12 @@ export function Navbar({ itemCount, subtotal, onOpenCart }: NavbarProps) {
               {item.label}
             </a>
           ))}
+          <Link
+            href="/seguimiento"
+            className="inline-flex min-h-11 items-center rounded-lg px-3.5 text-sm font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-ice)] hover:text-[var(--brand-primary)]"
+          >
+            Seguimiento
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
@@ -100,6 +106,13 @@ export function Navbar({ itemCount, subtotal, onOpenCart }: NavbarProps) {
                 {item.label}
               </a>
             ))}
+            <Link
+              href="/seguimiento"
+              onClick={() => setMobileMenuOpen(false)}
+              className="inline-flex min-h-11 items-center rounded-xl px-3 text-base font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-ice)]"
+            >
+              Seguimiento de orden
+            </Link>
             <Link
               href="/admin"
               onClick={() => setMobileMenuOpen(false)}

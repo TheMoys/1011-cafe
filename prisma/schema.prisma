@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model BusinessSettings {
+  id                    String   @id @default("default")
+  businessName          String   @default("1011 café")
+  whatsappPhone         String   @default("50376160640")
+  instagramHandle       String   @default("@1011cafe.sv")
+  bankName              String   @default("Banco Agrícola")
+  bankAccountType       String   @default("Cuenta de Ahorros")
+  bankAccountNumber     String   @default("0000-0000-0000 (Configurar en Admin)")
+  bankAccountHolder     String   @default("1011 café")
+  freeShippingThreshold Float    @default(50)
+  orderNoticeText       String   @default("Coordinamos tu pago por transferencia, link de pago Visa/Mastercard o efectivo. Envío gratis en pedidos desde $50.")
+  updatedAt             DateTime @updatedAt
+}
+
+model ShippingZone {
+  id              String   @id
+  name            String
+  description     String
+  departmentsJson String   @default("[]")
+  etaLabel        String
+  price           Float
+  sortOrder       Int      @default(0)
+  isActive        Boolean  @default(true)
+  updatedAt       DateTime @updatedAt
+}
+
+model Product {
+  id               String      @id @default(cuid())
+  slug             String      @unique
+  name             String
+  subtitle         String
+  category         String      // "roasted" | "drip" | "gift"
+  categoryLabel    String
+  description      String
+  price            Float
+  weightLabel      String
+  process          String?
+  roastLevel       String?
+  farm             String?
+  producer         String?
+  altitude         String?
+  harvest          String?
+  lotCode          String?
+  origin           String      @default("El Salvador")
+  tastingNotesJson String      @default("[]")
+  imageUrl         String
+  galleryJson      String      @default("[]")
+  optionType       String      @default("none") // "grind" | "variety" | "none"
+  optionHeading    String      @default("Presentación")
+  optionsJson      String      @default("[]")
+  featured         Boolean     @default(false)
+  isAvailable      Boolean     @default(true)
+  sortOrder        Int         @default(0)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  orderItems       OrderItem[]
+}
+
+model Order {
+  id                  String      @id @default(cuid())
+  code                String      @unique
+  status              String      @default("PENDING") // PENDING | ACCEPTED | IN_PREPARATION | OUT_FOR_DELIVERY | DELIVERED | REJECTED
+  customerName        String
+  customerPhone       String
+  customerEmail       String?
+  zoneId              String
+  zoneName            String
+  etaLabel            String
+  department          String
+  municipality        String
+  addressLine         String
+  referenceNote       String?
+  paymentMethod       String      @default("TRANSFER") // TRANSFER | PAYMENT_LINK | CASH
+  paymentStatus       String      @default("PENDING")  // PENDING | PAID
+  requiresCcf         Boolean     @default(false)
+  ccfTaxName          String?
+  ccfNitNrc           String?
+  notes               String?
+  adminNotes          String?
+  rejectionReason     String?
+  subtotal            Float
+  shippingFee         Float
+  freeShippingApplied Boolean     @default(false)
+  total               Float
+  finalTotal          Float?
+  items               OrderItem[]
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name        String
+  subtitle    String
+  optionLabel String
+  quantity    Int
+  unitPrice   Float
+  lineTotal   Float
+  imageUrl    String
+}

@@ -6,18 +6,28 @@ import { ArrowDown, ArrowRight, MapPin, PackageCheck, Sparkles, Truck } from 'lu
 import BlurText from '@/components/reactbits/BlurText';
 import ShinyText from '@/components/reactbits/ShinyText';
 import StarBorder from '@/components/reactbits/StarBorder';
-import { PRODUCTS, type Product } from '@/lib/catalog';
+import type { ProductDTO } from '@/lib/catalog';
 
 interface HeroSectionProps {
+  products: ProductDTO[];
   freeShippingThreshold: number;
-  onQuickAdd: (product: Product, optionLabel: string) => void;
+  onQuickAdd: (product: ProductDTO, optionLabel: string) => void;
 }
 
-const FEATURED_ORIGINS = PRODUCTS.filter((p) => p.category === 'roasted');
-
-export function HeroSection({ freeShippingThreshold, onQuickAdd }: HeroSectionProps) {
+export function HeroSection({
+  products,
+  freeShippingThreshold,
+  onQuickAdd,
+}: HeroSectionProps) {
+  const featuredOrigins = products.filter(
+    (p) => p.category === 'roasted' && p.isAvailable
+  );
+  const showcaseList =
+    featuredOrigins.length > 0
+      ? featuredOrigins
+      : products.filter((p) => p.isAvailable);
   const [selectedIdx, setSelectedIdx] = useState(0);
-  const activeLot = FEATURED_ORIGINS[selectedIdx] ?? FEATURED_ORIGINS[0];
+  const activeLot = showcaseList[selectedIdx] ?? showcaseList[0];
 
   return (
     <section
@@ -130,114 +140,120 @@ export function HeroSection({ freeShippingThreshold, onQuickAdd }: HeroSectionPr
         </div>
 
         {/* Right column: Interactive Real-Photo Origin Showcase */}
-        <div className="lg:col-span-6">
-          <div className="overflow-hidden rounded-3xl border border-[var(--border-strong)] bg-white shadow-[0_24px_54px_-28px_rgba(30,85,119,0.28)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-ice)] px-4 py-3 sm:px-5">
-              <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-[0.14em] text-[var(--brand-deep)]">
-                Lotes · 340 g
-              </span>
-              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Variedades de lote">
-                {FEATURED_ORIGINS.map((lot, index) => {
-                  const active = index === selectedIdx;
-                  return (
-                    <button
-                      key={lot.id}
-                      id={`hero-tab-${lot.id}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      aria-controls={`hero-panel-${lot.id}`}
-                      onClick={() => setSelectedIdx(index)}
-                      className={`min-h-11 cursor-pointer rounded-xl px-3 text-xs font-semibold transition-all duration-200 ${
-                        active
-                          ? 'bg-[var(--brand-primary)] text-white shadow-sm'
-                          : 'bg-white text-[var(--ink-secondary)] ring-1 ring-[var(--border-subtle)] hover:bg-white/90 hover:text-[var(--brand-primary)]'
-                      }`}
-                    >
-                      {lot.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div
-              id={`hero-panel-${activeLot.id}`}
-              role="tabpanel"
-              aria-labelledby={`hero-tab-${activeLot.id}`}
-              className="grid grid-cols-1 sm:grid-cols-12"
-            >
-              <div className="group relative aspect-[3/4] overflow-hidden bg-[var(--bg-ice-soft)] sm:col-span-6 sm:aspect-auto sm:min-h-[360px]">
-                <Image
-                  src={activeLot.images[0].src}
-                  alt={activeLot.images[0].alt}
-                  fill
-                  priority
-                  sizes="(max-width: 640px) 100vw, 320px"
-                  className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-              </div>
-
-              <div className="flex flex-col justify-between p-5 sm:col-span-6 sm:p-6">
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h2 className="font-serif text-2xl font-semibold text-[var(--ink-primary)]">
-                      {activeLot.name}
-                    </h2>
-                    <span className="font-mono text-xl font-bold text-[var(--brand-primary)]">
-                      ${activeLot.price.toFixed(2)}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm font-medium text-[var(--ink-secondary)]">
-                    {activeLot.process} · 340 g · Tueste {activeLot.roastLevel}
-                  </p>
-
-                  <dl className="mt-4 space-y-2 border-y border-[var(--border-subtle)] py-3.5 text-sm">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[var(--ink-secondary)]">Finca</dt>
-                      <dd className="font-semibold text-[var(--ink-primary)]">{activeLot.farm}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[var(--ink-secondary)]">Productor</dt>
-                      <dd className="font-semibold text-[var(--ink-primary)]">{activeLot.producer}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[var(--ink-secondary)]">Altitud</dt>
-                      <dd className="font-mono text-xs font-semibold text-[var(--ink-primary)]">
-                        {activeLot.altitude}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[var(--ink-secondary)]">Lote</dt>
-                      <dd className="font-mono text-xs font-semibold text-[var(--brand-primary)]">
-                        #{activeLot.lotCode}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="mt-3.5 flex flex-wrap gap-1.5">
-                    {activeLot.tastingNotes.slice(0, 3).map((note) => (
-                      <span
-                        key={note}
-                        className="rounded-lg bg-[var(--bg-ice)] px-2.5 py-1 text-xs font-medium text-[var(--brand-deep)]"
+        {activeLot ? (
+          <div className="lg:col-span-6">
+            <div className="overflow-hidden rounded-3xl border border-[var(--border-strong)] bg-white shadow-[0_24px_54px_-28px_rgba(30,85,119,0.28)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-ice)] px-4 py-3 sm:px-5">
+                <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-[0.14em] text-[var(--brand-deep)]">
+                  Lotes · 340 g
+                </span>
+                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Variedades de lote">
+                  {showcaseList.map((lot, index) => {
+                    const active = index === selectedIdx;
+                    return (
+                      <button
+                        key={lot.id}
+                        id={`hero-tab-${lot.id}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        aria-controls={`hero-panel-${lot.id}`}
+                        onClick={() => setSelectedIdx(index)}
+                        className={`min-h-11 cursor-pointer rounded-xl px-3 text-xs font-semibold transition-all duration-200 ${
+                          active
+                            ? 'bg-[var(--brand-primary)] text-white shadow-sm'
+                            : 'bg-white text-[var(--ink-secondary)] ring-1 ring-[var(--border-subtle)] hover:bg-white/90 hover:text-[var(--brand-primary)]'
+                        }`}
                       >
-                        {note}
-                      </span>
-                    ))}
-                  </div>
+                        {lot.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div
+                id={`hero-panel-${activeLot.id}`}
+                role="tabpanel"
+                aria-labelledby={`hero-tab-${activeLot.id}`}
+                className="grid grid-cols-1 sm:grid-cols-12"
+              >
+                <div className="group relative aspect-[3/4] overflow-hidden bg-[var(--bg-ice-soft)] sm:col-span-6 sm:aspect-auto sm:min-h-[360px]">
+                  <Image
+                    src={activeLot.gallery[0]?.src ?? activeLot.imageUrl}
+                    alt={activeLot.gallery[0]?.alt ?? activeLot.name}
+                    fill
+                    priority
+                    sizes="(max-width: 640px) 100vw, 320px"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onQuickAdd(activeLot, activeLot.options[0])}
-                  className="mt-5 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)] active:scale-[0.98]"
-                >
-                  <span>Agregar en grano · ${activeLot.price.toFixed(2)}</span>
-                </button>
+                <div className="flex flex-col justify-between p-5 sm:col-span-6 sm:p-6">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h2 className="font-serif text-2xl font-semibold text-[var(--ink-primary)]">
+                        {activeLot.name}
+                      </h2>
+                      <span className="font-mono text-xl font-bold text-[var(--brand-primary)]">
+                        ${activeLot.price.toFixed(2)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm font-medium text-[var(--ink-secondary)]">
+                      {activeLot.process ? `${activeLot.process} · ` : ''}
+                      {activeLot.weightLabel}
+                      {activeLot.roastLevel ? ` · Tueste ${activeLot.roastLevel}` : ''}
+                    </p>
+
+                    <dl className="mt-4 space-y-2 border-y border-[var(--border-subtle)] py-3.5 text-sm">
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-[var(--ink-secondary)]">Finca</dt>
+                        <dd className="font-semibold text-[var(--ink-primary)]">{activeLot.farm ?? '1011 café'}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-[var(--ink-secondary)]">Productor</dt>
+                        <dd className="font-semibold text-[var(--ink-primary)]">{activeLot.producer ?? 'El Salvador'}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-[var(--ink-secondary)]">Altitud</dt>
+                        <dd className="font-mono text-xs font-semibold text-[var(--ink-primary)]">
+                          {activeLot.altitude ?? 'Altura'}
+                        </dd>
+                      </div>
+                      {activeLot.lotCode ? (
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[var(--ink-secondary)]">Lote</dt>
+                          <dd className="font-mono text-xs font-semibold text-[var(--brand-primary)]">
+                            #{activeLot.lotCode}
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
+
+                    <div className="mt-3.5 flex flex-wrap gap-1.5">
+                      {activeLot.tastingNotes.slice(0, 3).map((note) => (
+                        <span
+                          key={note}
+                          className="rounded-lg bg-[var(--bg-ice)] px-2.5 py-1 text-xs font-medium text-[var(--brand-deep)]"
+                        >
+                          {note}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onQuickAdd(activeLot, activeLot.options[0] ?? 'Estándar')}
+                    className="mt-5 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)] active:scale-[0.98]"
+                  >
+                    <span>Agregar en grano · ${activeLot.price.toFixed(2)}</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        ) : null}
       </div>
     </section>
   );

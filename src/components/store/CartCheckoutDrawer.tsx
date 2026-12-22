@@ -2,12 +2,14 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   MapPin,
   MessageCircle,
   Minus,
@@ -20,12 +22,12 @@ import {
 import ClickSpark from '@/components/reactbits/ClickSpark';
 import CountUp from '@/components/reactbits/CountUp';
 import {
-  BRAND_CONTACT,
   EL_SALVADOR_DEPARTMENTS,
   PAYMENT_METHOD_LABELS,
-  type Order,
+  type OrderDTO,
   type PaymentMethod,
-  type ShippingConfig,
+  type PublicSettingsDTO,
+  type ShippingZoneDTO,
 } from '@/lib/catalog';
 
 export interface CartItem {
@@ -43,7 +45,8 @@ interface CartCheckoutDrawerProps {
   open: boolean;
   onClose: () => void;
   items: CartItem[];
-  shippingConfig: ShippingConfig;
+  zones: ShippingZoneDTO[];
+  settings: PublicSettingsDTO;
   onUpdateQty: (key: string, delta: number) => void;
   onRemoveItem: (key: string) => void;
   onClearCart: () => void;
@@ -55,7 +58,8 @@ export function CartCheckoutDrawer({
   open,
   onClose,
   items,
-  shippingConfig,
+  zones,
+  settings,
   onUpdateQty,
   onRemoveItem,
   onClearCart,
@@ -64,14 +68,14 @@ export function CartCheckoutDrawer({
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
-  const [zoneId, setZoneId] = useState<string>(shippingConfig.zones[0]?.id ?? 'amss');
+  const [zoneId, setZoneId] = useState<string>(zones[0]?.id ?? 'amss');
   const [department, setDepartment] = useState<string>(
-    shippingConfig.zones[0]?.departments[0] ?? 'San Salvador'
+    zones[0]?.departments[0] ?? 'San Salvador'
   );
   const [municipality, setMunicipality] = useState('');
   const [addressLine, setAddressLine] = useState('');
   const [referenceNote, setReferenceNote] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('transferencia');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('TRANSFER');
   const [requiresCcf, setRequiresCcf] = useState(false);
   const [ccfTaxName, setCcfTaxName] = useState('');
   const [ccfNitNrc, setCcfNitNrc] = useState('');
@@ -79,16 +83,16 @@ export function CartCheckoutDrawer({
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<OrderDTO | null>(null);
+  const [confirmedWhatsappUrl, setConfirmedWhatsappUrl] = useState<string>('');
   const [copiedCode, setCopiedCode] = useState(false);
 
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const selectedZone = useMemo(
-    () =>
-      shippingConfig.zones.find((z) => z.id === zoneId) ?? shippingConfig.zones[0],
-    [shippingConfig.zones, zoneId]
+    () => zones.find((z) => z.id === zoneId) ?? zones[0],
+    [zones, zoneId]
   );
 
   const subtotal = useMemo(
@@ -99,7 +103,7 @@ export function CartCheckoutDrawer({
     [items]
   );
 
-  const threshold = shippingConfig.freeShippingThreshold;
+  const threshold = settings.freeShippingThreshold;
   const freeShippingApplied = subtotal >= threshold && subtotal > 0;
   const remainingForFree = Math.max(0, Math.round((threshold - subtotal) * 100) / 100);
   const progressPct = Math.min(100, Math.round((subtotal / Math.max(1, threshold)) * 100));
@@ -111,12 +115,12 @@ export function CartCheckoutDrawer({
     if (step === 'confirmed') {
       setStep('cart');
       setConfirmedOrder(null);
+      setConfirmedWhatsappUrl('');
     }
     setErrorMsg(null);
     onClose();
   };
 
-  // Escape-key dismissal & focus restoration
   useEffect(() => {
     if (!open) return undefined;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
@@ -141,7 +145,7 @@ export function CartCheckoutDrawer({
 
   const handleZoneSelect = (nextZoneId: string) => {
     setZoneId(nextZoneId);
-    const zoneObj = shippingConfig.zones.find((z) => z.id === nextZoneId);
+    const zoneObj = zones.find((z) => z.id === nextZoneId);
     if (zoneObj && zoneObj.departments.length > 0 && !zoneObj.departments.includes(department)) {
       setDepartment(zoneObj.departments[0]);
     }
@@ -152,7 +156,7 @@ export function CartCheckoutDrawer({
     if (selectedZone && selectedZone.departments.includes(nextDept)) {
       return;
     }
-    const matchingZone = shippingConfig.zones.find((z) => z.departments.includes(nextDept));
+    const matchingZone = zones.find((z) => z.departments.includes(nextDept));
     if (matchingZone) {
       setZoneId(matchingZone.id);
     }
@@ -199,7 +203,8 @@ export function CartCheckoutDrawer({
         throw new Error(data.error || 'No se pudo registrar el pedido.');
       }
 
-      setConfirmedOrder(data.order as Order);
+      setConfirmedOrder(data.order as OrderDTO);
+      setConfirmedWhatsappUrl(data.whatsappUrl || '');
       setStep('confirmed');
       onClearCart();
     } catch (err) {
@@ -212,21 +217,15 @@ export function CartCheckoutDrawer({
   const handleCopyCode = async () => {
     if (!confirmedOrder) return;
     try {
-      await navigator.clipboard.writeText(confirmedOrder.orderCode);
+      await navigator.clipboard.writeText(confirmedOrder.code);
       setCopiedCode(true);
       window.setTimeout(() => setCopiedCode(false), 1800);
     } catch {
-      // Clipboard unsupported in non-secure context; ignore gracefully
+      // Ignore clipboard error
     }
   };
 
   if (!open) return null;
-
-  const whatsappConfirmText = confirmedOrder
-    ? `Hola 1011 café, acabo de realizar el pedido ${confirmedOrder.orderCode} a nombre de ${confirmedOrder.customerName}.\n` +
-      `Zona: ${confirmedOrder.zoneName} (${confirmedOrder.department}, ${confirmedOrder.municipality})\n` +
-      `Total: $${confirmedOrder.total.toFixed(2)} (${PAYMENT_METHOD_LABELS[confirmedOrder.paymentMethod]}).`
-    : '';
 
   return (
     <div
@@ -271,7 +270,7 @@ export function CartCheckoutDrawer({
                   ? 'Revisa tus cafés y avanza para calcular el envío'
                   : step === 'checkout'
                   ? 'Completa tus datos de entrega para El Salvador'
-                  : 'Tu orden ya aparece en el panel de 1011 café'}
+                  : 'Puedes dar seguimiento en línea con tu código'}
               </p>
             </div>
           </div>
@@ -287,7 +286,7 @@ export function CartCheckoutDrawer({
           </button>
         </div>
 
-        {/* Free-Shipping Progress Bar (only in cart review step) */}
+        {/* Free-Shipping Progress Bar (only in cart step) */}
         {step === 'cart' ? (
           <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-ice-soft)] px-5 py-3 sm:px-6">
             <div className="flex items-center justify-between gap-2 text-xs font-semibold">
@@ -312,7 +311,7 @@ export function CartCheckoutDrawer({
           </div>
         ) : null}
 
-        {/* Drawer Scrollable Body */}
+        {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
           {step === 'cart' ? (
             items.length === 0 ? (
@@ -421,7 +420,7 @@ export function CartCheckoutDrawer({
                   1. Selecciona tu zona de envío *
                 </legend>
                 <div className="mt-2 space-y-2">
-                  {shippingConfig.zones.map((z) => {
+                  {zones.map((z) => {
                     const selected = z.id === zoneId;
                     return (
                       <button
@@ -491,14 +490,14 @@ export function CartCheckoutDrawer({
 
               <div>
                 <label htmlFor="cust-email" className="block text-xs font-semibold text-[var(--ink-primary)]">
-                  Correo electrónico (opcional)
+                  Correo electrónico (opcional, para notificaciones)
                 </label>
                 <input
                   id="cust-email"
                   type="email"
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
-                  placeholder="Para enviarte confirmación o CCF"
+                  placeholder="tucorreo@ejemplo.com"
                   className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border-input)] bg-white px-3.5 text-sm text-[var(--ink-primary)]"
                 />
               </div>
@@ -575,7 +574,7 @@ export function CartCheckoutDrawer({
                 </div>
               </div>
 
-              {/* Payment Coordination Preference (no gateway) */}
+              {/* Payment Preference */}
               <fieldset>
                 <legend className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
                   Forma de pago preferida (se coordina al confirmar)
@@ -602,7 +601,6 @@ export function CartCheckoutDrawer({
                 </div>
               </fieldset>
 
-              {/* Order Notes (separate from CCF) */}
               <div>
                 <label htmlFor="order-notes" className="block text-xs font-semibold text-[var(--ink-primary)]">
                   Notas del pedido (horario preferido, dedicatoria, etc.)
@@ -674,7 +672,7 @@ export function CartCheckoutDrawer({
                 </p>
                 <div className="mt-2 flex items-center justify-center gap-2">
                   <span className="font-mono text-2xl font-bold text-[var(--ink-primary)]">
-                    {confirmedOrder.orderCode}
+                    {confirmedOrder.code}
                   </span>
                   <button
                     type="button"
@@ -718,7 +716,7 @@ export function CartCheckoutDrawer({
                     <dd className="font-mono font-semibold">
                       {confirmedOrder.freeShippingApplied
                         ? 'Gratis ($0.00)'
-                        : `$${confirmedOrder.shippingCost.toFixed(2)}`}
+                        : `$${confirmedOrder.shippingFee.toFixed(2)}`}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2 border-t border-[var(--border-subtle)] pt-2 text-base">
@@ -731,19 +729,31 @@ export function CartCheckoutDrawer({
               </div>
 
               <div className="flex flex-col gap-2.5">
-                <a
-                  href={`${BRAND_CONTACT.whatsappUrl}?text=${encodeURIComponent(whatsappConfirmText)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
+                {confirmedWhatsappUrl ? (
+                  <a
+                    href={confirmedWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>Enviar copia por WhatsApp a 1011 café</span>
+                  </a>
+                ) : null}
+
+                <Link
+                  href={`/seguimiento?code=${encodeURIComponent(confirmedOrder.code)}`}
+                  onClick={handleClose}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-ice)] px-4 text-sm font-semibold text-[var(--brand-deep)] hover:bg-[var(--bg-ice-badge)]"
                 >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  <span>Enviar copia por WhatsApp a 1011 café</span>
-                </a>
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  <span>Ver seguimiento en línea</span>
+                </Link>
+
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-[var(--border-strong)] bg-white px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-ice)]"
+                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-ice)]"
                 >
                   Seguir explorando el catálogo
                 </button>
@@ -773,7 +783,7 @@ export function CartCheckoutDrawer({
                     ? 'Gratis ($0.00)'
                     : step === 'checkout'
                     ? `$${shippingCost.toFixed(2)}`
-                    : `Desde $${(shippingConfig.zones[0]?.price ?? 3).toFixed(2)}`}
+                    : `Desde $${(zones[0]?.price ?? 3).toFixed(2)}`}
                 </span>
               </div>
               <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-base font-bold text-[var(--ink-primary)]">

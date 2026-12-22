@@ -11,10 +11,11 @@ import {
   Tag,
   Truck,
 } from 'lucide-react';
-import type { ShippingConfig } from '@/lib/catalog';
+import type { ShippingZoneDTO } from '@/lib/catalog';
 
 interface PurposeAndProcessSectionProps {
-  shippingConfig: ShippingConfig;
+  zones: ShippingZoneDTO[];
+  freeShippingThreshold: number;
 }
 
 const ORDER_STEPS = [
@@ -46,7 +47,10 @@ const PAYMENT_OPTIONS = [
   'Efectivo contra entrega',
 ];
 
-export function PurposeAndProcessSection({ shippingConfig }: PurposeAndProcessSectionProps) {
+export function PurposeAndProcessSection({
+  zones,
+  freeShippingThreshold,
+}: PurposeAndProcessSectionProps) {
   return (
     <>
       {/* Brand Purpose & Audience — Symmetrical 6/6 side-by-side cards */}
@@ -239,17 +243,17 @@ export function PurposeAndProcessSection({ shippingConfig }: PurposeAndProcessSe
                   <div className="inline-flex items-center gap-2 rounded-2xl bg-[var(--bg-ice-badge)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-deep)]">
                     <Truck className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>
-                      Envío gratis desde ${shippingConfig.freeShippingThreshold.toFixed(0)}
+                      Envío gratis desde ${freeShippingThreshold.toFixed(0)}
                     </span>
                   </div>
                 </div>
 
                 <div className="mt-5">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
-                    Tarifas de envío por zona (pedidos menores a ${shippingConfig.freeShippingThreshold.toFixed(0)})
+                    Tarifas de envío por zona (pedidos menores a ${freeShippingThreshold.toFixed(0)})
                   </h3>
                   <div className="mt-3 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
-                    {shippingConfig.zones.map((zone) => (
+                    {zones.map((zone) => (
                       <div
                         key={zone.id}
                         className="flex flex-col justify-between gap-2 bg-white px-4 py-3.5 sm:flex-row sm:items-center"

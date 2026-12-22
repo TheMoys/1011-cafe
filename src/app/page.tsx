@@ -1,24 +1,55 @@
-import React, { Suspense } from 'react';
-import { connection } from 'next/server';
-import { getShippingConfig } from '@/lib/db';
+import React from 'react';
+import { isDatabaseConfigured, prisma } from '@/lib/prisma';
+import {
+  DEFAULT_PRODUCTS,
+  DEFAULT_PUBLIC_SETTINGS,
+  DEFAULT_SHIPPING_ZONES,
+  serializeProduct,
+  serializeZone,
+} from '@/lib/catalog';
 import { StorefrontClient } from '@/components/store/StorefrontClient';
 
-async function DynamicStorefront() {
-  await connection();
-  const initialShippingConfig = getShippingConfig();
-  return <StorefrontClient initialShippingConfig={initialShippingConfig} />;
-}
+export const dynamic = 'force-dynamic';
 
-export default function HomePage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-sm font-medium text-[var(--ink-secondary)]">
-          Cargando 1011 café...
-        </div>
+export default async function HomePage() {
+  let products = DEFAULT_PRODUCTS;
+  let zones = DEFAULT_SHIPPING_ZONES;
+  let settings = DEFAULT_PUBLIC_SETTINGS;
+
+  if (isDatabaseConfigured()) {
+    try {
+      const [productsRaw, zonesRaw, settingsRow] = await Promise.all([
+        prisma.product.findMany({
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        }),
+        prisma.shippingZone.findMany({
+          where: { isActive: true },
+          orderBy: [{ sortOrder: 'asc' }],
+        }),
+        prisma.businessSettings.findUnique({ where: { id: 'default' } }),
+      ]);
+
+      if (productsRaw.length > 0) products = productsRaw.map(serializeProduct);
+      if (zonesRaw.length > 0) zones = zonesRaw.map(serializeZone);
+      if (settingsRow) {
+        settings = {
+          businessName: settingsRow.businessName,
+          whatsappPhone: settingsRow.whatsappPhone,
+          instagramHandle: settingsRow.instagramHandle,
+          freeShippingThreshold: settingsRow.freeShippingThreshold,
+          orderNoticeText: settingsRow.orderNoticeText,
+        };
       }
-    >
-      <DynamicStorefront />
-    </Suspense>
+    } catch (error) {
+      console.error('HomePage DB fallback:', error);
+    }
+  }
+
+  return (
+    <StorefrontClient
+      initialProducts={products}
+      initialZones={zones}
+      initialSettings={settings}
+    />
   );
 }

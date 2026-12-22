@@ -7,21 +7,32 @@ import { CatalogSection } from './CatalogSection';
 import { PurposeAndProcessSection } from './PurposeAndProcessSection';
 import { EventsAndFooter } from './EventsAndFooter';
 import { CartCheckoutDrawer, type CartItem } from './CartCheckoutDrawer';
-import type { Product, ShippingConfig } from '@/lib/catalog';
+import type {
+  ProductDTO,
+  PublicSettingsDTO,
+  ShippingZoneDTO,
+} from '@/lib/catalog';
 
 const CART_STORAGE_KEY = 'cafe1011_cart_v1';
 
 interface StorefrontClientProps {
-  initialShippingConfig: ShippingConfig;
+  initialProducts: ProductDTO[];
+  initialZones: ShippingZoneDTO[];
+  initialSettings: PublicSettingsDTO;
 }
 
-export function StorefrontClient({ initialShippingConfig }: StorefrontClientProps) {
-  const [shippingConfig, setShippingConfig] = useState<ShippingConfig>(initialShippingConfig);
+export function StorefrontClient({
+  initialProducts,
+  initialZones,
+  initialSettings,
+}: StorefrontClientProps) {
+  const [products, setProducts] = useState<ProductDTO[]>(initialProducts);
+  const [zones, setZones] = useState<ShippingZoneDTO[]>(initialZones);
+  const [settings, setSettings] = useState<PublicSettingsDTO>(initialSettings);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Hydrate persisted cart on mount & refresh shipping config in case admin updated it
   useEffect(() => {
     const hydrateTimer = window.setTimeout(() => {
       try {
@@ -38,12 +49,12 @@ export function StorefrontClient({ initialShippingConfig }: StorefrontClientProp
       setHydrated(true);
     }, 0);
 
-    fetch('/api/shipping')
+    fetch('/api/catalog')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.zones) {
-          setShippingConfig(data);
-        }
+        if (data?.products?.length) setProducts(data.products);
+        if (data?.zones?.length) setZones(data.zones);
+        if (data?.settings) setSettings(data.settings);
       })
       .catch(() => {});
 
@@ -59,7 +70,7 @@ export function StorefrontClient({ initialShippingConfig }: StorefrontClientProp
     }
   }, [cart, hydrated]);
 
-  const addToCart = (product: Product, optionLabel: string, quantity = 1) => {
+  const addToCart = (product: ProductDTO, optionLabel: string, quantity = 1) => {
     const key = `${product.id}__${optionLabel}`;
     setCart((prev) => {
       const existing = prev.find((item) => item.key === key);
@@ -80,13 +91,13 @@ export function StorefrontClient({ initialShippingConfig }: StorefrontClientProp
           optionLabel,
           unitPrice: product.price,
           quantity,
-          image: product.images[0]?.src ?? '/images/products/pacamara-bag.jpg',
+          image: product.gallery[0]?.src ?? product.imageUrl,
         },
       ];
     });
   };
 
-  const handleQuickAddFromHero = (product: Product, optionLabel: string) => {
+  const handleQuickAddFromHero = (product: ProductDTO, optionLabel: string) => {
     addToCart(product, optionLabel, 1);
     setDrawerOpen(true);
   };
@@ -134,11 +145,15 @@ export function StorefrontClient({ initialShippingConfig }: StorefrontClientProp
 
       <main className="flex-1">
         <HeroSection
-          freeShippingThreshold={shippingConfig.freeShippingThreshold}
+          products={products}
+          freeShippingThreshold={settings.freeShippingThreshold}
           onQuickAdd={handleQuickAddFromHero}
         />
-        <CatalogSection onAddToCart={addToCart} />
-        <PurposeAndProcessSection shippingConfig={shippingConfig} />
+        <CatalogSection products={products} onAddToCart={addToCart} />
+        <PurposeAndProcessSection
+          zones={zones}
+          freeShippingThreshold={settings.freeShippingThreshold}
+        />
         <EventsAndFooter />
       </main>
 
@@ -146,7 +161,8 @@ export function StorefrontClient({ initialShippingConfig }: StorefrontClientProp
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         items={cart}
-        shippingConfig={shippingConfig}
+        zones={zones}
+        settings={settings}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
         onClearCart={handleClearCart}

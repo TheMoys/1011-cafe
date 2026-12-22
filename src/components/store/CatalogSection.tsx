@@ -5,10 +5,11 @@ import Image from 'next/image';
 import { Check, Coffee, Minus, Plus, ShoppingBag } from 'lucide-react';
 import SpotlightCard from '@/components/reactbits/SpotlightCard';
 import ClickSpark from '@/components/reactbits/ClickSpark';
-import { PRODUCTS, type Product, type ProductCategory } from '@/lib/catalog';
+import type { ProductCategory, ProductDTO } from '@/lib/catalog';
 
 interface CatalogSectionProps {
-  onAddToCart: (product: Product, optionLabel: string, quantity: number) => void;
+  products: ProductDTO[];
+  onAddToCart: (product: ProductDTO, optionLabel: string, quantity: number) => void;
 }
 
 const CATEGORIES: Array<{ id: 'all' | ProductCategory; label: string }> = [
@@ -22,15 +23,21 @@ function ProductCard({
   product,
   onAddToCart,
 }: {
-  product: Product;
-  onAddToCart: (product: Product, optionLabel: string, quantity: number) => void;
+  product: ProductDTO;
+  onAddToCart: (product: ProductDTO, optionLabel: string, quantity: number) => void;
 }) {
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [selectedOption, setSelectedOption] = useState(product.options[0]);
+  const [selectedOption, setSelectedOption] = useState(
+    product.options[0] ?? 'Estándar'
+  );
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
 
-  const activeImage = product.images[activeImageIdx] ?? product.images[0];
+  const gallery =
+    product.gallery.length > 0
+      ? product.gallery
+      : [{ src: product.imageUrl, label: 'Vista', alt: product.name }];
+  const activeImage = gallery[activeImageIdx] ?? gallery[0];
 
   const handleAdd = () => {
     onAddToCart(product, selectedOption, quantity);
@@ -56,13 +63,13 @@ function ProductCard({
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
             className="object-cover transition-transform duration-300 hover:scale-[1.03]"
           />
-          {product.images.length > 1 ? (
+          {gallery.length > 1 ? (
             <div
               className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap gap-2"
               role="group"
               aria-label={`Vistas de ${product.name}`}
             >
-              {product.images.map((img, idx) => (
+              {gallery.map((img, idx) => (
                 <button
                   key={img.src}
                   type="button"
@@ -230,13 +237,14 @@ function ProductCard({
   );
 }
 
-export function CatalogSection({ onAddToCart }: CatalogSectionProps) {
+export function CatalogSection({ products, onAddToCart }: CatalogSectionProps) {
   const [activeCategory, setActiveCategory] = useState<'all' | ProductCategory>('all');
 
+  const availableProducts = products.filter((p) => p.isAvailable);
   const filteredProducts =
     activeCategory === 'all'
-      ? PRODUCTS
-      : PRODUCTS.filter((p) => p.category === activeCategory);
+      ? availableProducts
+      : availableProducts.filter((p) => p.category === activeCategory);
 
   return (
     <section id="catalogo" className="py-14 sm:py-20">
